@@ -19,6 +19,7 @@ import {
   PermissionFlagsBits,
 } from "discord.js";
 import { Effect, Layer, Queue, Redacted, Schedule, Schema } from "effect";
+import { SearchIndex } from "../search/search-index.ts";
 import { type ChannelRow, type MessageRow, Store } from "../store.ts";
 import { type MessageInput, searchText } from "./message.ts";
 
@@ -110,6 +111,25 @@ export const Indexer = (token: Redacted.Redacted<string>) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const store = yield* Store;
+      const search = yield* SearchIndex;
+      // The store is written first; the search engine follows it.
+      const saveMessages = Effect.fn("Indexer.saveMessages")(function* (
+        rows: ReadonlyArray<MessageRow>,
+      ) {
+        yield* store.upsertMessages(rows);
+        yield* search.index(rows);
+      });
+      const removeMessages = Effect.fn("Indexer.removeMessages")(function* (
+        ids: ReadonlyArray<string>,
+      ) {
+        yield* store.deleteMessages(ids);
+        yield* search.remove(ids);
+      });
+      const removeChannel = Effect.fn("Indexer.removeChannel")(function* (
+        id: string,
+      ) {
+        yield* search.remove(yield* store.deleteChannel(id));
+      });
       const client = new Client({
         intents: [
           GatewayIntentBits.Guilds,
@@ -143,9 +163,7 @@ export const Indexer = (token: Redacted.Redacted<string>) =>
                 cache: false,
               }),
             );
-            yield* store.upsertMessages(
-              page.filter(indexable).map(toMessageRow),
-            );
+            yield* saveMessages(page.filter(indexable).map(toMessageRow));
             for (const id of page.keys()) if (newer(id, after)) after = id;
             if (page.size < 100) return;
           }
@@ -229,7 +247,7 @@ export const Indexer = (token: Redacted.Redacted<string>) =>
           : message;
         if (!indexable(full)) return;
         yield* saveChannel(full.channel);
-        yield* store.upsertMessages([toMessageRow(full)]);
+        yield* saveMessages([toMessageRow(full)]);
       });
 
       // Events run one at a time, in arrival order, so an edit never lands
@@ -250,11 +268,11 @@ export const Indexer = (token: Redacted.Redacted<string>) =>
       );
       client.on(
         Events.MessageDelete,
-        on((message) => store.deleteMessages([message.id])),
+        on((message) => removeMessages([message.id])),
       );
       client.on(
         Events.MessageBulkDelete,
-        on((messages) => store.deleteMessages([...messages.keys()])),
+        on((messages) => removeMessages([...messages.keys()])),
       );
       client.on(Events.ChannelCreate, on(saveChannel));
       client.on(
@@ -268,11 +286,11 @@ export const Indexer = (token: Redacted.Redacted<string>) =>
       );
       client.on(
         Events.ChannelDelete,
-        on((channel) => store.deleteChannel(channel.id)),
+        on((channel) => removeChannel(channel.id)),
       );
       client.on(
         Events.ThreadDelete,
-        on((thread) => store.deleteChannel(thread.id)),
+        on((thread) => removeChannel(thread.id)),
       );
       client.on(Events.GuildCreate, on(backfillGuild));
       client.on(Events.Error, (error) => {

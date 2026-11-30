@@ -22,8 +22,17 @@ const message = (
 
 describe("ftsQuery", () => {
   it("quotes each word so input is never FTS5 syntax", () => {
-    assert.strictEqual(ftsQuery('crash" OR NEAR(x'), '"crash" "OR" "NEAR" "x"');
-    assert.isUndefined(ftsQuery("  ?! "));
+    assert.strictEqual(
+      ftsQuery('crash" NEAR(x', "any"),
+      '"crash" OR "near" OR "x"',
+    );
+    assert.strictEqual(ftsQuery('crash" NEAR(x', "all"), '"crash" "near" "x"');
+    assert.isUndefined(ftsQuery("  ?! ", "any"));
+  });
+
+  it("drops common words unless nothing else is left", () => {
+    assert.strictEqual(ftsQuery("How do I flash it?", "any"), '"flash"');
+    assert.strictEqual(ftsQuery("how do I", "any"), '"how" OR "do" OR "i"');
   });
 });
 
@@ -53,9 +62,20 @@ layer(Store.layer(":memory:"))("Store", (it) => {
       assert.lengthOf(yield* store.search({ query: "crashes", limit: 10 }), 0);
       assert.lengthOf(yield* store.search({ query: "fixed", limit: 10 }), 1);
 
+      // Stemmed: "crash" finds "crashes". Any word: extra words don't hide it.
+      yield* store.upsertMessages([message("3", "the server crashes on boot")]);
+      const loose = yield* store.search({
+        query: "why does my node crash after flashing",
+        limit: 10,
+      });
+      assert.deepStrictEqual(
+        loose.map((hit) => hit.id),
+        ["3"],
+      );
+
       yield* store.deleteMessages(["1"]);
       assert.lengthOf(yield* store.search({ query: "fixed", limit: 10 }), 0);
-      assert.strictEqual(yield* store.latestMessageId("c1"), "2");
+      assert.strictEqual(yield* store.latestMessageId("c1"), "3");
     }),
   );
 

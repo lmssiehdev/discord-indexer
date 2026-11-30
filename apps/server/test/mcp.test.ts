@@ -1,9 +1,10 @@
 /** MCP tools, exercised through Effect's in-memory MCP client on every served revision. */
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, type Scope } from "effect";
+import { Effect, Layer, type Scope } from "effect";
 import { McpProtocol, McpTest } from "effect/ai";
 import { TestClock } from "effect/testing";
 import { registrations } from "../src/mcp/server.ts";
+import { SearchIndex, SqliteSearch } from "../src/search/search-index.ts";
 import { Store } from "../src/store.ts";
 
 const revisions = [
@@ -40,8 +41,12 @@ const seed = Effect.gen(function* () {
 
 describe.each(revisions)("MCP $protocolVersion", (protocol) => {
   const client = McpTest.makeClient(registrations, { protocols: [protocol] });
-  const test = <A, E>(effect: Effect.Effect<A, E, Store | Scope.Scope>) =>
-    effect.pipe(Effect.provide(Store.layer(":memory:")));
+  const test = <A, E>(
+    effect: Effect.Effect<A, E, Store | SearchIndex | Scope.Scope>,
+  ) =>
+    effect.pipe(
+      Effect.provide(Layer.provideMerge(SqliteSearch, Store.layer(":memory:"))),
+    );
 
   it.effect("lists the tools as read-only", () =>
     test(

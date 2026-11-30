@@ -3,11 +3,14 @@ import { afterAll, assert, describe, it } from "@effect/vitest";
 import { Layer, Redacted } from "effect";
 import { HttpRouter } from "effect/http";
 import { bearerMatches, routes } from "../src/http.ts";
+import { SqliteSearch } from "../src/search/search-index.ts";
 import { Store } from "../src/store.ts";
 
 const token = Redacted.make("test-token");
 const { handler, dispose } = HttpRouter.toWebHandler(
-  routes(token).pipe(Layer.provide(Store.layer(":memory:"))),
+  routes(token).pipe(
+    Layer.provide(Layer.provideMerge(SqliteSearch, Store.layer(":memory:"))),
+  ),
   {
     disableLogger: true,
   },

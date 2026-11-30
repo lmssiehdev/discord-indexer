@@ -2,6 +2,7 @@
 import { Clock, Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { serverInfo } from "../server-info.ts";
+import { SearchIndex } from "../search/search-index.ts";
 import { Store } from "../store.ts";
 
 const readOnly = <T extends Tool.Any>(tool: T): T =>
@@ -117,6 +118,7 @@ export const VelumnToolkit = Toolkit.make(
 export const VelumnToolkitLayer = VelumnToolkit.toLayer(
   Effect.gen(function* () {
     const store = yield* Store;
+    const search = yield* SearchIndex;
     const startedAt = yield* Clock.currentTimeMillis;
     return VelumnToolkit.of({
       status: Effect.fn("VelumnToolkit.status")(function* () {
@@ -131,7 +133,7 @@ export const VelumnToolkitLayer = VelumnToolkit.toLayer(
         channel_id,
         limit,
       }) {
-        const hits = yield* store.search({
+        const hits = yield* search.search({
           query,
           channelId: channel_id,
           limit: limit ?? 20,

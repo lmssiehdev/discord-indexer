@@ -83,15 +83,42 @@ const migrations = SqliteMigrator.fromRecord({
       INSERT INTO messages_fts (rowid, text) VALUES (new.seq, new.text);
     END`;
   }),
+  // Stem English words, so "crashes" matches "crash".
+  "2_porter": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE messages_fts`;
+    yield* sql`CREATE VIRTUAL TABLE messages_fts USING fts5(
+      text, content = 'messages', content_rowid = 'seq',
+      tokenize = 'porter unicode61 remove_diacritics 2'
+    )`;
+    yield* sql`INSERT INTO messages_fts (messages_fts) VALUES ('rebuild')`;
+  }),
 });
 
+/** Words too common to help a search. Dropped unless the query has nothing else. */
+export const STOPWORDS = new Set(
+  (
+    "a an and are as at be but by can could do does did for from has have how " +
+    "i if in into is it its me my no not of on or our so that the their them " +
+    "then there these they this to was we were what when where which who why " +
+    "will with would you your"
+  ).split(" "),
+);
+
 /**
- * Turns free text into an FTS5 query that matches every word, so user input
- * can never be read as FTS5 syntax.
+ * Turns free text into an FTS5 query matching all or any of its words. Every
+ * word is quoted, so user input can never be read as FTS5 syntax.
  */
-export const ftsQuery = (input: string): string | undefined => {
-  const words = input.match(/[\p{L}\p{N}_]+/gu);
-  return words ? words.map((word) => `"${word}"`).join(" ") : undefined;
+export const ftsQuery = (
+  input: string,
+  match: "all" | "any",
+): string | undefined => {
+  const words = input.toLowerCase().match(/[\p{L}\p{N}_]+/gu);
+  if (!words) return undefined;
+  const useful = words.filter((word) => !STOPWORDS.has(word));
+  return (useful.length > 0 ? useful : words)
+    .map((word) => `"${word}"`)
+    .join(match === "all" ? " " : " OR ");
 };
 
 export class Store extends Context.Service<Store>()("velumn/Store", {
@@ -117,15 +144,55 @@ export class Store extends Context.Service<Store>()("velumn/Store", {
         ? Effect.void
         : sql`DELETE FROM messages WHERE ${sql.in("id", ids)}`;
 
-    /** Removes a channel, its threads, and every message in them. */
+    /**
+     * Removes a channel, its threads, and every message in them.
+     * Returns the ids of the removed messages.
+     */
     const deleteChannel = (id: string) =>
       sql.withTransaction(
         Effect.gen(function* () {
           const scope = sql`SELECT id FROM channels WHERE id = ${id} OR parent_id = ${id}`;
-          yield* sql`DELETE FROM messages WHERE channel_id IN (${scope}) OR channel_id = ${id}`;
+          const removed = yield* sql<{
+            readonly id: string;
+          }>`DELETE FROM messages
+            WHERE channel_id IN (${scope}) OR channel_id = ${id} RETURNING id`;
           yield* sql`DELETE FROM channels WHERE id = ${id} OR parent_id = ${id}`;
+          return removed.map((row) => row.id);
         }),
       );
+
+    /** A channel's id plus the ids of its threads. */
+    const channelScope = (channelId: string) =>
+      sql<{
+        readonly id: string;
+      }>`SELECT id FROM channels WHERE parent_id = ${channelId}`.pipe(
+        Effect.map((rows) => [channelId, ...rows.map((row) => row.id)]),
+      );
+
+    /** Search result details for message ids, in no particular order. */
+    const hitDetails = (ids: ReadonlyArray<string>) =>
+      ids.length === 0
+        ? Effect.succeed([])
+        : sql<Omit<SearchHit, "snippet">>`SELECT m.id, m.channel_id, m.guild_id,
+            c.name AS channel_name, m.author_name, m.created_at
+          FROM messages m LEFT JOIN channels c ON c.id = m.channel_id
+          WHERE ${sql.in("m.id", ids)}`;
+
+    /** Messages in insertion order, for copying the index into another engine. */
+    const messagesAfter = (seq: number, limit: number) =>
+      sql<{
+        readonly seq: number;
+        readonly id: string;
+        readonly channelId: string;
+        readonly text: string;
+      }>`SELECT seq, id, channel_id, text FROM messages
+        WHERE seq > ${seq} ORDER BY seq LIMIT ${limit}`;
+
+    const messageCount = sql<{
+      readonly count: number;
+    }>`SELECT COUNT(*) AS count FROM messages`.pipe(
+      Effect.map((rows) => rows[0]?.count ?? 0),
+    );
 
     /** The newest stored message in a channel, where backfill resumes. */
     const latestMessageId = (channelId: string) =>
@@ -135,15 +202,13 @@ export class Store extends Context.Service<Store>()("velumn/Store", {
         Effect.map((rows) => rows[0]?.id),
       );
 
-    const search = (options: {
-      readonly query: string;
-      readonly channelId?: string | undefined;
-      readonly limit: number;
-    }) => {
-      const match = ftsQuery(options.query);
-      if (match === undefined) return Effect.succeed([]);
-      const inChannel = options.channelId
-        ? sql`AND (m.channel_id = ${options.channelId} OR c.parent_id = ${options.channelId})`
+    const ranked = (
+      match: string,
+      channelId: string | undefined,
+      limit: number,
+    ) => {
+      const inChannel = channelId
+        ? sql`AND (m.channel_id = ${channelId} OR c.parent_id = ${channelId})`
         : sql``;
       return sql<SearchHit>`SELECT m.id, m.channel_id, m.guild_id, c.name AS channel_name,
           m.author_name, m.created_at,
@@ -152,8 +217,30 @@ export class Store extends Context.Service<Store>()("velumn/Store", {
         JOIN messages m ON m.seq = messages_fts.rowid
         LEFT JOIN channels c ON c.id = m.channel_id
         WHERE messages_fts MATCH ${match} ${inChannel}
-        ORDER BY rank LIMIT ${options.limit}`;
+        ORDER BY rank LIMIT ${limit}`;
     };
+
+    /**
+     * Messages matching every word come first; if there are too few, messages
+     * matching any word fill the rest. Each group is ranked by BM25.
+     */
+    const search = Effect.fn("Store.search")(function* (options: {
+      readonly query: string;
+      readonly channelId?: string | undefined;
+      readonly limit: number;
+    }) {
+      const all = ftsQuery(options.query, "all");
+      const any = ftsQuery(options.query, "any");
+      if (all === undefined || any === undefined) return [];
+      const first = yield* ranked(all, options.channelId, options.limit);
+      if (first.length >= options.limit || all === any) return first;
+      const seen = new Set(first.map((hit) => hit.id));
+      const rest = yield* ranked(any, options.channelId, options.limit * 2);
+      return [...first, ...rest.filter((hit) => !seen.has(hit.id))].slice(
+        0,
+        options.limit,
+      );
+    });
 
     /** A message with up to `around` messages on each side of it, oldest first. */
     const context = Effect.fn("Store.context")(function* (
@@ -192,6 +279,10 @@ export class Store extends Context.Service<Store>()("velumn/Store", {
       upsertMessages,
       deleteMessages,
       deleteChannel,
+      channelScope,
+      hitDetails,
+      messagesAfter,
+      messageCount,
       latestMessageId,
       search,
       context,

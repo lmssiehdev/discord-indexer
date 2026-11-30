@@ -8,17 +8,33 @@ import { dirname } from "node:path";
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { Effect, Layer, Option } from "effect";
 import { HttpRouter } from "effect/http";
-import { DatabasePath, DiscordToken, HttpConfig } from "./config.ts";
+import {
+  DatabasePath,
+  DiscordToken,
+  HttpConfig,
+  SearchConfig,
+} from "./config.ts";
 import { Indexer } from "./discord/indexer.ts";
 import { routes } from "./http.ts";
 import { McpStdio } from "./mcp/server.ts";
+import { Meilisearch } from "./search/meilisearch.ts";
+import { SqliteSearch } from "./search/search-index.ts";
 import { Store } from "./store.ts";
 
+/** The store plus the configured search engine. */
 const Database = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* DatabasePath;
+    const search = yield* SearchConfig;
     yield* Effect.sync(() => mkdirSync(dirname(path), { recursive: true }));
-    return Store.layer(path);
+    const engine =
+      search.engine === "meilisearch"
+        ? Meilisearch({
+            url: search.meilisearchUrl,
+            apiKey: search.meilisearchKey,
+          })
+        : SqliteSearch;
+    return Layer.provideMerge(engine, Store.layer(path));
   }),
 );
 

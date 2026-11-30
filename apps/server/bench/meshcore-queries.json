@@ -1,0 +1,198 @@
+[
+  {
+    "relevant": ["1484617821098082334", "1484618205447327915"],
+    "natural": "I'm trying to put my board into bootloader mode by sending a boot command over serial but the terminal won't let me type anything. Do I need an SWD programmer for this?",
+    "keywords": "serial terminal boot command SWD"
+  },
+  {
+    "relevant": [
+      "1346184464358969444",
+      "1346195067408224298",
+      "1346214143018926130",
+      "1346215390665117717"
+    ],
+    "natural": "My Heltec V3 flashed as a BLE companion won't connect over bluetooth from the phone app or web client. Anyone know why?",
+    "keywords": "Heltec V3 bluetooth not connecting"
+  },
+  {
+    "relevant": [
+      "1446128456030093447",
+      "1446313212680343675",
+      "1446487938081751121"
+    ],
+    "natural": "How low can the battery go on a RAK solar repeater before it shuts off, and what happens when it runs flat?",
+    "keywords": "RAK solar battery low voltage"
+  },
+  {
+    "relevant": [
+      "1427632056732749845",
+      "1427662819930800148",
+      "1427725992025260172",
+      "1427732227483242589"
+    ],
+    "natural": "what's the cheapest way to build a solar powered nrf52 repeater?",
+    "keywords": "cheap solar nRF repeater build"
+  },
+  {
+    "relevant": ["1435062597790728252", "1435072341087359067"],
+    "natural": "Is there any way in the app to see that I got a new message on another channel while I'm looking at the public channel?",
+    "keywords": "new message indicator other channel"
+  },
+  {
+    "relevant": ["1479800893368045588", "1479805431873273856"],
+    "natural": "my heltec v3 only turns on when it's plugged into usb, it won't run off the battery even though it says it's charged",
+    "keywords": "Heltec V3 won't run on battery"
+  },
+  {
+    "relevant": ["1477573133522440336", "1477575001623367855"],
+    "natural": "Can the MeshCore app save map tiles for offline use when there's no cell signal?",
+    "keywords": "offline map tiles app"
+  },
+  {
+    "relevant": [
+      "1401677012871024752",
+      "1401678407535693894",
+      "1401678723065053236"
+    ],
+    "natural": "Can I pair a T-Deck with the MeshCore phone app over bluetooth?",
+    "keywords": "T-Deck bluetooth companion app"
+  },
+  {
+    "relevant": ["1451907728787116178", "1451940995804434502"],
+    "natural": "Does the meshcore app automatically reconnect to my companion radio over bluetooth when I come back in range?",
+    "keywords": "app auto reconnect bluetooth companion"
+  },
+  {
+    "relevant": [
+      "1474699204898197628",
+      "1474709380497674301",
+      "1474897555555880990"
+    ],
+    "natural": "Why does my T1000-E show up as T1000-E-BOOT over bluetooth instead of MeshCore-something after I renamed it?",
+    "keywords": "T1000-E bluetooth name wrong"
+  },
+  {
+    "relevant": [
+      "1428191994827505875",
+      "1428192894996451338",
+      "1428244659297325107"
+    ],
+    "natural": "can I change the radio settings like frequency and spreading factor on a remote repeater a few hops away?",
+    "keywords": "change remote repeater radio settings"
+  },
+  {
+    "relevant": ["1350869566019866654", "1350870167697100880"],
+    "natural": "Is bluetooth disabled on repeater and room server firmware? How do I configure them then?",
+    "keywords": "repeater bluetooth disabled configure"
+  },
+  {
+    "relevant": ["1379205782888906937", "1379212311855628308"],
+    "natural": "Does anyone sell a breakout board for the Heltec RA-62 LoRa module so I can use it on a breadboard?",
+    "keywords": "RA-62 module breakout adapter"
+  },
+  {
+    "relevant": ["1437491949719523428", "1437494119415939192"],
+    "natural": "Other repeaters hear my RAK node weaker than I hear them. Could my transmit power be lower than it should be?",
+    "keywords": "RAK repeater tx power asymmetric SNR"
+  },
+  {
+    "relevant": ["1421868008548208741", "1421870642533372104"],
+    "natural": "Does it make sense to bridge two repeaters that are close to each other, like on opposite sides of a building?",
+    "keywords": "bridge two repeaters"
+  },
+  {
+    "relevant": ["1421864589737332747", "1421867747050262539"],
+    "natural": "How does the repeater bridge feature work? I want to link repeaters on different frequencies over serial.",
+    "keywords": "repeater bridge firmware serial"
+  },
+  {
+    "relevant": ["1425010440496218212", "1425059040601309305"],
+    "natural": "Are all the T1000-E versions supported by MeshCore or only some of them?",
+    "keywords": "T1000-E variants compatible"
+  },
+  {
+    "relevant": ["1493249197053317341", "1493262184908853459"],
+    "natural": "I'm writing a desktop app that talks to a companion radio over BLE and it keeps failing on Windows 10 but works on Windows 11. Any ideas?",
+    "keywords": "Windows 10 bluetooth companion app"
+  },
+  {
+    "relevant": [
+      "1489998239599165680",
+      "1489999415744921795",
+      "1490000827480539156"
+    ],
+    "natural": "Are the McGill 4dBi antennas any good? Mine measured worse than I expected",
+    "keywords": "McGill 4dBi antenna"
+  },
+  {
+    "relevant": ["1450827959240753256", "1450832313880412283"],
+    "natural": "How do I back up my companion's settings and keys? it keeps forgetting everything after a while",
+    "keywords": "backup companion settings keys"
+  },
+  {
+    "relevant": ["1428224427694489712", "1428225355101245501"],
+    "natural": "What hardware do people use to power a Raspberry Pi with a RAK board over PoE?",
+    "keywords": "Raspberry Pi PoE RAK"
+  },
+  {
+    "relevant": ["1472716036519493753", "1472717525153353859"],
+    "natural": "Can I automatically remove contacts that haven't been seen in a few weeks?",
+    "keywords": "remove old contacts"
+  },
+  {
+    "relevant": [
+      "1462880451319304335",
+      "1462895957615054909",
+      "1462910998347255841"
+    ],
+    "natural": "I heard the Meshtastic version of the T1000-E doesn't work with MeshCore, is that true?",
+    "keywords": "T1000-E Meshtastic version MeshCore"
+  },
+  {
+    "relevant": ["1425103726980497542", "1425121747576946728"],
+    "natural": "On iPhone the app keeps losing the bluetooth connection to my radio after a while and I have to reconnect. How do I keep it connected?",
+    "keywords": "iOS bluetooth disconnects"
+  },
+  {
+    "relevant": ["1479033649071521914", "1479051087607496870"],
+    "natural": "Could the companion store contacts and channels on an SD card? I'm running out of room for contacts",
+    "keywords": "SD card contacts storage"
+  },
+  {
+    "relevant": ["1427387847790432256", "1427392410484342885"],
+    "natural": "My T-Deck Pro keeps turning itself on in my pocket, how do I stop that?",
+    "keywords": "T-Deck Pro turns on pocket"
+  },
+  {
+    "relevant": [
+      "1464995504638398666",
+      "1465000597714370745",
+      "1465250153618477107"
+    ],
+    "natural": "What range should I expect from a Heltec V3 as a repeater, and would a better antenna help?",
+    "keywords": "Heltec V3 repeater range antenna"
+  },
+  {
+    "relevant": ["1462909943039524945", "1463038131283431536"],
+    "natural": "Flashed my Heltec V3 with the US preset but it can't send or receive anything even though there are nodes nearby",
+    "keywords": "Heltec V3 can't send receive"
+  },
+  {
+    "relevant": [
+      "1436440065055129692",
+      "1436441492968439971",
+      "1436462720647168214"
+    ],
+    "natural": "Can I use a 12V CN3791 solar charger with a panel that puts out 21V?",
+    "keywords": "CN3791 solar panel voltage"
+  },
+  {
+    "relevant": [
+      "1454948117366706408",
+      "1454948792360239104",
+      "1454955347298226217"
+    ],
+    "natural": "My TTGO T3 v1.6 doesn't boot after flashing and the serial console shows an i2c read error. what's wrong?",
+    "keywords": "TTGO T3 not booting after flash"
+  }
+]

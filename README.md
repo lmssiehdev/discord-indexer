@@ -47,6 +47,10 @@ For a local client that launches processes (Claude Desktop, Claude Code), use st
 - In between, new, edited and deleted messages arrive live from Discord.
 - Everything lives in one SQLite file. The search index (FTS5) is updated by the same write as the message, so the two can't disagree.
 
+## Search
+
+Messages matching every query word rank first, then messages matching any word, each ranked by BM25, with English stemming. Meilisearch is an optional engine (`SEARCH_ENGINE=meilisearch`); on a benchmark of 30 real questions over 78,948 Discord messages, SQLite found a relevant message in the top 5 for 57% of full-sentence questions against Meilisearch's 10 to 20%, and was close on keyword searches (47% against 50%). See [`apps/server/bench`](apps/server/bench/README.md).
+
 ## Develop
 
 Needs [Bun](https://bun.sh) 1.4.4.
