@@ -11,3 +11,10 @@ services:
       # Required. Clients send it as `Authorization: Bearer <token>`.
       # Generate one with: openssl rand -hex 32
       VELUMN_TOKEN: ${VELUMN_TOKEN:?set VELUMN_TOKEN in .env}
+      # The bot token. Without it Velumn serves the existing index and indexes nothing.
+      DISCORD_TOKEN: ${DISCORD_TOKEN:-}
+    volumes:
+      - velumn-data:/app/data
+
+volumes:
+  velumn-data:

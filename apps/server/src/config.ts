@@ -6,3 +6,12 @@ export const HttpConfig = Config.all({
   port: Config.Port("PORT").pipe(Config.withDefault(3000)),
   token: Config.Redacted("VELUMN_TOKEN"),
 });
+
+export const DatabasePath = Config.String("DATABASE_PATH").pipe(
+  Config.withDefault("data/velumn.db"),
+);
+
+/** Without a bot token, Velumn serves the existing index and indexes nothing. */
+export const DiscordToken = Config.Redacted("DISCORD_TOKEN").pipe(
+  Config.option,
+);

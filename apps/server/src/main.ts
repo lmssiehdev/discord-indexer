@@ -1,10 +1,39 @@
-/** Entry point: `velumn` serves HTTP, `velumn stdio` speaks MCP over stdin/stdout. */
+/**
+ * Entry point. `velumn` (or `velumn http`) serves MCP over HTTP and, when
+ * DISCORD_TOKEN is set, indexes Discord. `velumn stdio` serves the existing
+ * index over stdin/stdout and never connects to Discord.
+ */
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { HttpRouter } from "effect/http";
-import { HttpConfig } from "./config.ts";
+import { DatabasePath, DiscordToken, HttpConfig } from "./config.ts";
+import { Indexer } from "./discord/indexer.ts";
 import { routes } from "./http.ts";
 import { McpStdio } from "./mcp/server.ts";
+import { Store } from "./store.ts";
+
+const Database = Layer.unwrap(
+  Effect.gen(function* () {
+    const path = yield* DatabasePath;
+    yield* Effect.sync(() => mkdirSync(dirname(path), { recursive: true }));
+    return Store.layer(path);
+  }),
+);
+
+const Discord = Layer.unwrap(
+  Effect.gen(function* () {
+    const token = yield* DiscordToken;
+    if (Option.isNone(token)) {
+      yield* Effect.logWarning(
+        "DISCORD_TOKEN is not set, so nothing is indexed",
+      );
+      return Layer.empty;
+    }
+    return Indexer(token.value);
+  }),
+);
 
 const Http = Layer.unwrap(
   Effect.gen(function* () {
@@ -22,5 +51,7 @@ if (mode !== "http" && mode !== "stdio") {
 }
 
 BunRuntime.runMain(
-  mode === "stdio" ? Layer.launch(McpStdio) : Layer.launch(Http),
+  mode === "stdio"
+    ? Layer.launch(McpStdio.pipe(Layer.provide(Database)))
+    : Layer.launch(Layer.merge(Http, Discord).pipe(Layer.provide(Database))),
 );

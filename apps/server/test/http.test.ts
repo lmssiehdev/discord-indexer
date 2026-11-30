@@ -1,13 +1,17 @@
 /** The HTTP surface: /health is open, /mcp requires the bearer token. */
 import { afterAll, assert, describe, it } from "@effect/vitest";
-import { Redacted } from "effect";
+import { Layer, Redacted } from "effect";
 import { HttpRouter } from "effect/http";
 import { bearerMatches, routes } from "../src/http.ts";
+import { Store } from "../src/store.ts";
 
 const token = Redacted.make("test-token");
-const { handler, dispose } = HttpRouter.toWebHandler(routes(token), {
-  disableLogger: true,
-});
+const { handler, dispose } = HttpRouter.toWebHandler(
+  routes(token).pipe(Layer.provide(Store.layer(":memory:"))),
+  {
+    disableLogger: true,
+  },
+);
 afterAll(() => dispose());
 
 const mcp = (body: unknown, headers: Record<string, string> = {}) =>
